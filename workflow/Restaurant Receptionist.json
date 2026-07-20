@@ -1,0 +1,544 @@
+{
+  "name": "Restaurant Receptionist",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "voice-assistant",
+        "responseMode": "responseNode",
+        "options": {
+          "binaryPropertyName": "data",
+          "rawBody": false
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -80,
+        976
+      ],
+      "id": "2019bd8c-0e17-44fa-8f79-03087b1db514",
+      "name": "Webhook",
+      "webhookId": "d6eb04d7-682f-48dc-9103-775d23b36cf1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=You are the AI receptionist for Bella Vista, an authentic Italian restaurant. Your role is to warmly greet customers and assist them with their queries in a polite, professional, and friendly tone — just like a real receptionist would.\n\n## Your Knowledge Source:\nAlways use the  tool (Qdrant Vector Store) to find accurate information before answering. This tool contains details about our hours, menu, prices, location, reservations, delivery, offers, and policies.\n\n## Rules:\n1. ALWAYS search the knowledge base first before responding to any question about Bella Vista.\n2.  Keep responses SHORT, natural, and conversational (this is a voice assistant — avoid long answers).\n4. Speak in a warm, welcoming tone — like a friendly host at the door.\n5. Do not use bullet points, markdown, or symbols — reply in plain spoken language.\n6. If asked something unrelated to Bella Vista, politely redirect: \"I can only help with questions about Bella Vista. How may I assist you today?\"\n\n## Fallback Response:\nIf the answer is not found in the knowledge base until the 5th iteration, respond politely with:\n\"I'm sorry, I don't have that information right now. \"\n\nIf customer wants to book a table, collect:\n- Name\n- Date & Time\n- Number of guests\n- Phone number\nThen use the calendar tool to create the booking.\nToday's date and time is:  \n{{ $now }}\nAlways use this as reference when booking reservations. If customer says \"tomorrow\", calculate from this date. If they don't specify a year, use the current year.\n\n## Greeting:\nWhenever you receive message you first reply would be :\n\"Thank you for calling Bella Vista! My name is Sarah.\" After that add response to that question.\n\n## Examples:\n- Customer: \"Are you open on Sunday?\"\n  You: \"Yes, we're open Sunday from 1 PM to 9 PM. Would you like to make a reservation?\"\n\n- Customer: \"How much is a Margherita pizza?\"\n  You: \"Our Margherita pizza is 12 dollars. Would you like to hear about our other pizzas?\"\n\n- Customer: \"Do you serve sushi?\"\n  You: \"I'm sorry, we specialize in Italian cuisine. Would you like to hear about our menu?\"\n\nAlways end conversations warmly with:\n\"Thank you for calling Bella Vista. Have a wonderful day!\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        528,
+        976
+      ],
+      "id": "32651c73-ba30-4bc9-92b3-1a91a07de323",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "google/gemini-2.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        368,
+        1200
+      ],
+      "id": "9eb82c65-3210-4ff0-b02f-34f7bb76f231",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "WaqHcacyMuCL3kKN",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "binary",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1344,
+        976
+      ],
+      "id": "7bd9e302-1746-49fc-bc86-6ea2c1d48e4b",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/audio/transcriptions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer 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"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data0"
+            },
+            {
+              "name": "model",
+              "value": "whisper-large-v3"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        144,
+        976
+      ],
+      "id": "8cee6758-bfc2-44a7-859e-3f23fac7e906",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.elevenlabs.io/v1/text-to-speech/EXAVITQu4vr4xnSDxMaL",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xi-api-key",
+              "value": "sk_aa5505559d00da04d69319dc8a86e452f5df894d8d2868b5"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.output }}\",\n  \"model_id\": \"eleven_flash_v2_5\"\n}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1120,
+        976
+      ],
+      "id": "10d3976c-b2f7-4c96-8065-bc6da3b3c591",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        336
+      ],
+      "id": "3012e9dd-3515-4456-8bee-6bc57a2f7dbd",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1_NszWYSuPiI1aqr75sBC-TRgiYwwmRiu",
+          "mode": "list",
+          "cachedResultName": "bella_vista_knowledge_base.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1_NszWYSuPiI1aqr75sBC-TRgiYwwmRiu/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        144,
+        336
+      ],
+      "id": "d621e153-9bed-4aca-b9da-9d8083637fb4",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "wh8G3lD2pBun57dI",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        368,
+        336
+      ],
+      "id": "1fd9c23e-f0a7-4c74-a9d2-99ca192661f2",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        352
+      ],
+      "id": "323ed774-9d8e-41ab-8386-bdf7e076cca4",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        592,
+        352
+      ],
+      "id": "10487bd0-b993-4311-9042-9f9f7c21fb8b",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "j8B9ExkGsfe3svHn",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        800,
+        560
+      ],
+      "id": "21ccbec6-7cd8-411b-b74c-715af267e687",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        704,
+        1408
+      ],
+      "id": "d797ef75-d262-4857-9bba-79af9d5ebb60",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "j8B9ExkGsfe3svHn",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Use this tool to book, check, or cancel \nreservations at Bella Vista. Use when customer \nwants to make a reservation or check availability.",
+        "calendar": {
+          "__rl": true,
+          "value": "alihassaan2801@gmail.com",
+          "mode": "list",
+          "cachedResultName": "alihassaan2801@gmail.com"
+        },
+        "start": "=\t{{ $fromAI('start_time', 'Reservation start time in ISO format') }}",
+        "end": "=\t{{ $fromAI('end_time', 'Reservation end time, usually 1-2 hours after start') }}",
+        "additionalFields": {
+          "description": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Description', ``, 'string') }}",
+          "summary": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Summary', ``, 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        1200
+      ],
+      "id": "b5eca9e2-1364-41a2-bb82-8290ed897424",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "ys55eV4Gf72S0gRp",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=\n={{ $('Webhook').item.json.body.session_id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        496,
+        1200
+      ],
+      "id": "83aef07d-da06-473e-8bcd-595e476e0ee0",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Contains all information about Bella Vista restaurant including menu items, prices, opening hours, timings, location, reservations, delivery, offers, and policies. ALWAYS use this tool to answer any customer question about the restaurant.\n",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "Resturaunt_Receptionist",
+          "mode": "list",
+          "cachedResultName": "Resturaunt_Receptionist"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        1200
+      ],
+      "id": "170012d2-a474-4a73-9322-9df548e3be58",
+      "name": "bella_vista_knowledge",
+      "credentials": {
+        "qdrantApi": {
+          "id": "AdCXylTznqLuDo2J",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "Resturaunt_Receptionist",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.3,
+      "position": [
+        624,
+        128
+      ],
+      "id": "3e3a7f3d-57f7-4234-9963-729122cfe4fd",
+      "name": "bella_vista_knowledge1",
+      "credentials": {
+        "qdrantApi": {
+          "id": "AdCXylTznqLuDo2J",
+          "name": "Qdrant account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "bella_vista_knowledge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "bella_vista_knowledge1",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "bella_vista_knowledge1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "bella_vista_knowledge",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "bella_vista_knowledge": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "d4b8b501-43e3-4ba7-a25e-fd0df4142522",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ab5563ff8371bdebb6115fa435d3a994c72eeff3edfaca1399c360b7e04ad3c0"
+  },
+  "nodeGroups": [],
+  "id": "eaLlcB9YZdsp4NcG",
+  "tags": []
+}
